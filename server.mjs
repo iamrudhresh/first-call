@@ -50,6 +50,9 @@ async function sarvam(path, init) {
 
 const postJson = (path, body) => sarvam(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
+// The customer's words never change, so they are recorded once and kept as files.
+const clip = async (file) => (await readFile(new URL('./' + file, import.meta.url))).toString('base64');
+
 // Bulbul: text in, WAV out.
 async function speak(text, lang) {
   const id = `${lang}|${text}`;
@@ -148,15 +151,15 @@ async function route(req, url) {
   }
   if (at === 'POST /api/call') {
     const lang = checkLang((await readJson(req)).lang);
-    return { audio: await speak(languages[lang].call, lang) };
+    return { audio: await clip(languages[lang].clip), type: 'audio/mpeg' };
   }
   if (at === 'POST /api/transcribe') {
     const type = (req.headers['content-type'] || '').split(';')[0];
     if (!type.startsWith('audio/')) throw new AppError(415, 'Expected audio.');
     const lang = checkLang(url.searchParams.get('lang'));
-    const clip = await readBody(req);
+    const recording = await readBody(req);
     spend(req, lang);
-    const transcript = await transcribe(clip, type, lang);
+    const transcript = await transcribe(recording, type, lang);
     if (!transcript) throw new AppError(422, 'No speech was heard. Please try again, closer to the microphone.');
     return { transcript };
   }

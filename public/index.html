@@ -344,10 +344,10 @@ function hush() {
   player.pause(); document.body.classList.remove('playing');
   if (fan === 'hum') fan = 'still';
 }
-function play(audio, hum = false) {
+function play(audio, { hum = false, type = 'audio/wav' } = {}) {
   hush();
   if (!inDemo()) return Promise.resolve(); // the learner left while it was loading
-  player = new Audio('data:audio/wav;base64,' + audio);
+  player = new Audio(`data:${type};base64,${audio}`);
   player.onended = hush;
   document.body.classList.add('playing');
   if (hum) fan = 'hum';
@@ -376,9 +376,9 @@ function choose(code) {
 }
 
 const call = () => run(lang.ui.calling, async () => {
-  const { audio } = await post('/api/call', { lang: lang.code });
+  const { audio, type } = await post('/api/call', { lang: lang.code });
   show('reply');
-  await play(audio, true);
+  await play(audio, { hum: true, type });
 });
 $('answer').onclick = async () => { await call(); if (!$('reply').hidden) $('words').focus({ preventScroll: true }); };
 $('again').onclick = call;

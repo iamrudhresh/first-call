@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { server, score } from '../server.mjs';
 import { languages, steps } from '../scenario.mjs';
 import { home, numbers, sources } from '../problem.mjs';
@@ -59,11 +60,22 @@ test('one unreadable check is ignored, two are reported', async () => {
   garbled = 0;
 });
 
-test('the call sends the right language and voice to Bulbul', async () => {
+test('the call plays its own recording and spends no credits', async () => {
+  const before = seen.length;
   for (const [lang, l] of Object.entries(languages)) {
-    assert.equal((await (await post('/api/call', { lang })).json()).audio, 'UklGRg==');
-    const sent = JSON.parse(seen.at(-1).body);
-    assert.deepEqual([sent.language_code, sent.model, sent.speaker, sent.text], [lang, l.model, l.speaker, l.call]);
+    const r = await (await post('/api/call', { lang })).json();
+    assert.equal(r.type, 'audio/mpeg');
+    assert.deepEqual(Buffer.from(r.audio, 'base64'), await readFile(new URL('../' + l.clip, import.meta.url)));
+  }
+  assert.equal(seen.length, before);
+});
+
+test('feedback is spoken in the right language and voice', async () => {
+  reply = answer({});
+  for (const [lang, l] of Object.entries(languages)) {
+    await post('/api/check', { lang, transcript: 'x' });
+    const sent = seen.filter((s) => s.url === '/text-to-speech').map((s) => JSON.parse(s.body)).find((s) => s.language_code === lang);
+    assert.deepEqual([sent.model, sent.speaker], [l.model, l.speaker]);
   }
 });
 

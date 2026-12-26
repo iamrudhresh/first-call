@@ -24,7 +24,8 @@ You need Node 22.9 or later and a Sarvam API key. There is nothing to install.
 
 | Product | Job |
 |---|---|
-| Bulbul (text to speech) | Speaks the customer's call and the feedback |
+| Sarvam's latest TTS model | Acts the customer's call. Recorded once and kept as `call-*.mp3` |
+| Bulbul (text to speech) | Speaks the feedback after each answer |
 | Saaras (speech to text) | Turns the learner's spoken answer into text |
 | Sarvam 105B | Checks which steps the learner mentioned |
 
