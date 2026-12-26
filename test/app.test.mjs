@@ -1,0 +1,91 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { server, score } from '../server.mjs';
+import { languages, steps } from '../scenario.mjs';
+import { home, numbers, sources } from '../problem.mjs';
+
+// Stand-in for Sarvam: these tests use no credits and prove nothing about live quality.
+const seen = [];
+let reply = {};
+let garbled = 0;
+const answer = (done) => Object.fromEntries(steps.map((s) => [s.id, { done: s.id in done, quote: done[s.id] ?? '' }]));
+let failWith = 0;
+const fake = http.createServer(async (req, res) => {
+  const chunks = []; for await (const c of req) chunks.push(c);
+  seen.push({ url: req.url, key: req.headers['api-subscription-key'], body: Buffer.concat(chunks).toString() });
+  if (failWith) return res.writeHead(failWith).end('{}');
+  const out = req.url === '/text-to-speech' ? { audios: ['UklGRg=='] }
+    : req.url === '/speech-to-text' ? { transcript: 'MCB off' }
+    : { choices: [{ message: { content: garbled-- > 0 ? '{"mcb_off":' : JSON.stringify(reply) } }] };
+  res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(out));
+});
+const listen = (s) => new Promise((r) => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
+let app;
+const post = (path, body, type = 'application/json') => fetch(app + path, { method: 'POST', headers: { 'content-type': type }, body: type === 'application/json' ? JSON.stringify(body) : body });
+
+before(async () => { process.env.SARVAM_API_KEY = 'test'; process.env.SARVAM_BASE_URL = await listen(fake); app = await listen(server); });
+after(() => { server.close(); fake.close(); });
+
+test('every step is written in every language', () => {
+  for (const s of steps) for (const l of Object.keys(languages)) assert.ok(s.text[l], `${s.id} ${l}`);
+});
+
+test('the landing page has the same text in both languages, and its numbers add up', () => {
+  const [ta, en] = [home['ta-IN'], home['en-IN']];
+  assert.deepEqual(Object.keys(ta), Object.keys(en));
+  assert.deepEqual([ta.steps.length, ta.rows.length], [en.steps.length, en.rows.length]);
+  assert.equal(Math.round(numbers.deathsIndia / 366), numbers.deathsPerDay);
+  assert.equal(numbers.repairs.local + numbers.repairs.licensed + numbers.repairs.others, 100);
+  for (const s of Object.values(sources)) assert.match(s.url, /^https:/);
+});
+
+test('a step counts only when the quote is in the answer', () => {
+  const r = score('I will switch off the MCB.', answer({ mcb_off: 'switch off the MCB', test_dead: 'use a tester', discharge: '' }));
+  assert.deepEqual(r.filter((s) => s.done).map((s) => s.id), ['mcb_off']);
+});
+
+test('a small copying slip in a quote still counts', () => {
+  const r = score('I will check with a tester that there is no current', answer({ test_dead: 'I will check with a tester that there there is no current' }));
+  assert.equal(r.find((s) => s.id === 'test_dead').done, true);
+});
+
+test('one unreadable check is ignored, two are reported', async () => {
+  reply = answer({ mcb_off: 'MCB off' });
+  garbled = 1;
+  assert.equal((await post('/api/check', { lang: 'en-IN', transcript: 'MCB off' })).status, 200);
+  garbled = 2;
+  assert.equal((await post('/api/check', { lang: 'en-IN', transcript: 'MCB off' })).status, 502);
+  garbled = 0;
+});
+
+test('the call sends the right language and voice to Bulbul', async () => {
+  for (const [lang, l] of Object.entries(languages)) {
+    assert.equal((await (await post('/api/call', { lang })).json()).audio, 'UklGRg==');
+    const sent = JSON.parse(seen.at(-1).body);
+    assert.deepEqual([sent.language_code, sent.model, sent.speaker, sent.text], [lang, l.model, l.speaker, l.call]);
+  }
+});
+
+test('audio goes to Saaras and returns text', async () => {
+  const r = await (await post('/api/transcribe?lang=ta-IN', new Uint8Array([1, 2]), 'audio/webm')).json();
+  assert.equal(r.transcript, 'MCB off');
+  assert.match(seen.at(-1).body, /saaras:v4/);
+});
+
+test('the first missed safety step is spoken back', async () => {
+  reply = answer({ mcb_off: 'MCB off' });
+  const r = await (await post('/api/check', { lang: 'en-IN', transcript: 'MCB off' })).json();
+  assert.equal(r.steps.filter((s) => s.done).length, 1);
+  assert.match(r.feedback, /tester/);
+});
+
+test('bad input and Sarvam errors give clear messages', async () => {
+  assert.equal((await post('/api/call', { lang: 'xx' })).status, 400);
+  assert.equal((await post('/api/check', { lang: 'ta-IN', transcript: ' ' })).status, 400);
+  failWith = 402;
+  const res = await post('/api/check', { lang: 'ta-IN', transcript: 'x' });
+  failWith = 0;
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).error, /credits/);
+});
