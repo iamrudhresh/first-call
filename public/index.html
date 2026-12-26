@@ -85,6 +85,16 @@ td:nth-child(2) { white-space:nowrap; font-variant-numeric:tabular-nums; }
 /* The room */
 .room { position:sticky; top:72px; height:calc(100dvh - 72px); background:var(--wall); color:var(--ink); border-bottom:22px solid var(--oxide); display:flex; flex-direction:column; overflow:hidden; }
 .fan { width:100%; max-width:660px; margin:0 auto; display:block; flex:1; min-height:0; max-height:74dvh; }
+.board { display:none; width:100%; max-width:660px; margin:0 auto; flex:1; min-height:0; max-height:74dvh; }
+[data-call=switch] .board { display:block; } [data-call=switch] .fan { display:none; }
+.board .lamp { fill:#e9e2d2; stroke:#3c1c14; stroke-width:5; } .board .glow { fill:var(--amber); opacity:0; transition:opacity .5s; }
+.board .scorch { fill:#3c1c14; opacity:.55; } .board .spark { fill:var(--amber); stroke:#7a3b2a; stroke-width:4; stroke-linejoin:round; opacity:0; }
+[data-state=spin] .board .lamp { fill:var(--amber); } [data-state=spin] .board .glow { opacity:.35; } [data-state=spin] .board .scorch { opacity:0; }
+[data-state=hum] .board .spark { animation:spark 1.1s steps(1) infinite; }
+@keyframes spark { 0%,22%,48%,100% { opacity:0; } 12%,30% { opacity:1; } }
+.pick { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px; }
+.pick button { background:none; border:2px solid currentColor; border-radius:12px; padding:9px 18px; min-height:48px; font-size:18px; }
+.pick button[aria-pressed=true] { background:var(--wall); color:var(--ink); border-color:var(--wall); }
 .note { padding:0 32px 22px; font-size:16px; line-height:1.45; max-width:52ch; margin-top:auto; }
 
 .call .note { display:none; padding:20px 0 0; }
@@ -167,7 +177,7 @@ textarea { display:block; width:100%; min-height:104px; margin:10px 0 14px; padd
   .lead { font-size:20px; margin:12px 0 24px; }
   .primary { width:100%; }
 }
-@media (prefers-reduced-motion:reduce) { .playing .wave i { animation:none; transform:scaleY(.7); } .string .glass { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .playing .wave i { animation:none; transform:scaleY(.7); } [data-state=hum] .board .spark { animation:none; opacity:1; } .string .glass { animation:none; } }
 </style>
 </head>
 <body data-page="home">
@@ -236,6 +246,16 @@ textarea { display:block; width:100%; min-height:104px; margin:10px 0 14px; padd
     <path d="M248 281q0 25 72 25t72-25" fill="none" stroke="#e2b04a" stroke-width="4"/>
     <path d="M284 318q36 9 72 0-6 24-36 24t-36-24z" fill="#3c1c14"/>
   </svg>
+  <svg class="board" viewBox="0 0 640 470" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+    <path d="M320 0V70" stroke="#3c1c14" stroke-width="5"/>
+    <circle class="glow" cx="320" cy="128" r="112"/>
+    <path d="M296 66h48v26h-48z" fill="#5b2d20"/><path class="lamp" d="M300 92h40c0 14 22 24 22 50a42 42 0 0 1-84 0c0-26 22-36 22-50z"/>
+    <rect x="170" y="238" width="300" height="196" rx="20" fill="#fffaf0" stroke="#3c1c14" stroke-width="5"/>
+    <g fill="#e9e2d2" stroke="#3c1c14" stroke-width="4"><rect x="200" y="276" width="68" height="120" rx="9"/><rect x="286" y="276" width="68" height="120" rx="9"/><rect x="372" y="276" width="68" height="120" rx="9"/></g>
+    <g fill="#5b2d20"><circle cx="234" cy="300" r="5"/><circle cx="320" cy="300" r="5"/><circle cx="406" cy="300" r="5"/></g>
+    <path class="scorch" d="M300 350q-10-34 18-46 34 4 28 40 10 34-24 36-26 0-22-30z"/>
+    <path class="spark" d="M320 268 332 316 372 290 348 334 402 344 348 356 366 402 326 368 300 410 302 360 246 366 294 336 256 296 306 318z"/>
+  </svg>
   <p class="note"></p>
 </section>
 
@@ -243,6 +263,7 @@ textarea { display:block; width:100%; min-height:104px; margin:10px 0 14px; padd
   <section class="view" id="incoming">
     <h1 id="heading" tabindex="-1"></h1>
     <p class="lead" id="lead"></p>
+    <div class="pick" id="pick" role="group"></div>
     <button class="primary" id="answer"></button>
   </section>
 
@@ -276,10 +297,12 @@ textarea { display:block; width:100%; min-height:104px; margin:10px 0 14px; padd
 const $ = (id) => document.getElementById(id);
 const MAX_SECONDS = 28; // Saaras accepts clips of up to 30 seconds
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let langs = [], lang, facts, recorder, busy = false, player = new Audio();
+let langs = [], lang, job, facts, recorder, busy = false, player = new Audio();
 
-/* Fan: still, humming (stuck motor) or spinning (every step said) */
+/* Room: still, hum (the fault, while the customer talks) or spin (every step said).
+   The fan turns or hums, and the switch board sparks or lights its lamp. */
 let fan = 'still', angle = 14, speed = 0, last = 0;
+const setRoom = (state) => { fan = state; document.body.dataset.state = state; };
 function turn(now) {
   const dt = Math.min(now - last, 50); last = now;
   speed += ((fan === 'spin' ? .62 : 0) - speed) * dt / 1300;
@@ -342,7 +365,7 @@ function drawHome() {
 
 function hush() {
   player.pause(); document.body.classList.remove('playing');
-  if (fan === 'hum') fan = 'still';
+  if (fan === 'hum') setRoom('still');
 }
 function play(audio, { hum = false, type = 'audio/wav' } = {}) {
   hush();
@@ -350,19 +373,19 @@ function play(audio, { hum = false, type = 'audio/wav' } = {}) {
   player = new Audio(`data:${type};base64,${audio}`);
   player.onended = hush;
   document.body.classList.add('playing');
-  if (hum) fan = 'hum';
+  if (hum) setRoom('hum');
   return player.play().catch((e) => { hush(); throw e; });
 }
 
 function setBusy(on) { busy = on; for (const b of document.querySelectorAll('button')) b.disabled = on; }
-async function run(message, job) {
+async function run(message, task) {
   if (busy) return;
   setBusy(true); status(message);
-  try { await job(); status(); } catch (e) { status(e.message, true); } finally { setBusy(false); }
+  try { await task(); status(); } catch (e) { status(e.message, true); } finally { setBusy(false); }
 }
 
 function choose(code) {
-  hush(); fan = 'still';
+  hush(); setRoom('still');
   lang = langs.find((l) => l.code === code);
   document.documentElement.lang = code.slice(0, 2);
   document.title = lang.ui.title;
@@ -371,26 +394,35 @@ function choose(code) {
   for (const [id, key] of Object.entries(labels)) $(id).textContent = lang.ui[key];
   for (const n of document.querySelectorAll('.note')) n.textContent = lang.ui.note;
   $('youLabel').textContent = lang.ui.you + ':';
-  $('words').textContent = lang.call; $('text').value = ''; $('typing').open = false;
-  drawHome(); show('incoming'); status();
+  $('pick').setAttribute('aria-label', lang.ui.pick);
+  $('pick').replaceChildren(...lang.calls.map((c) => {
+    const b = document.createElement('button'); b.textContent = c.name; b.dataset.id = c.id; b.onclick = () => chooseCall(c.id); return b;
+  }));
+  drawHome(); chooseCall(job?.id ?? lang.calls[0].id);
+}
+function chooseCall(id) {
+  job = lang.calls.find((c) => c.id === id); document.body.dataset.call = id;
+  for (const b of $('pick').children) b.setAttribute('aria-pressed', b.dataset.id === id);
+  $('words').textContent = job.say; $('text').value = ''; $('typing').open = false;
+  show('incoming'); status();
 }
 
 const call = () => run(lang.ui.calling, async () => {
-  const { audio, type } = await post('/api/call', { lang: lang.code });
+  const { audio, type } = await post('/api/call', { lang: lang.code, call: job.id });
   show('reply');
   await play(audio, { hum: true, type });
 });
 $('answer').onclick = async () => { await call(); if (!$('reply').hidden) $('words').focus({ preventScroll: true }); };
 $('again').onclick = call;
-$('retry').onclick = () => { hush(); fan = 'still'; $('text').value = ''; $('typing').open = false; status(); show('reply'); $('speak').focus(); };
+$('retry').onclick = () => { hush(); setRoom('still'); $('text').value = ''; $('typing').open = false; status(); show('reply'); $('speak').focus(); };
 
 const ICONS = { true: 'M3 9.5 7.2 14 15 4.5', false: 'M4 4 14 14M14 4 4 14' };
 async function checkAnswer(transcript) {
   status(lang.ui.checking);
-  const r = await post('/api/check', { lang: lang.code, transcript });
+  const r = await post('/api/check', { lang: lang.code, call: job.id, transcript });
   const said = r.steps.filter((s) => s.done).length, all = said === r.steps.length;
   $('score').textContent = lang.ui.score.replace('{n}', said);
-  $('outcome').textContent = all ? lang.ui.on : lang.ui.off;
+  $('outcome').textContent = all ? job.on : job.off;
   $('said').textContent = transcript;
   $('circuit').replaceChildren(...r.steps.map((s, i) => {
     const li = document.createElement('li');
@@ -407,7 +439,7 @@ async function checkAnswer(transcript) {
     return li;
   }));
   show('result'); $('score').focus({ preventScroll: true });
-  if (all) fan = 'spin';
+  if (all) setRoom('spin');
   if (innerWidth <= 860 && !all) $('result').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
   if (r.audio) await play(r.audio).catch(() => {});
 }

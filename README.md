@@ -33,9 +33,9 @@ The correct steps are fixed in `scenario.mjs`. The model only marks each one as 
 
 ## Status
 
-- One problem so far: a ceiling fan that hums but does not spin.
+- Two calls: a ceiling fan that hums but does not spin, and a kitchen switch that sparks.
 - Tamil and English.
-- The steps are based on public repair guides ([PCBSync](https://pcbsync.com/ceiling-fan-capacitor/), [Grab the Hammer](https://grabthehammer.com/ceiling-fan-not-working/)). A working electrician has not reviewed them yet.
+- The fan steps are based on public repair guides ([PCBSync](https://pcbsync.com/ceiling-fan-capacitor/), [Grab the Hammer](https://grabthehammer.com/ceiling-fan-not-working/)). The safety steps for the switch follow safe isolation guidance ([SELECT](https://select.org.uk/common/Uploaded%20files/Technical/FreeDownloads/Best_Practice_Guide_2.pdf)). Its two repair steps are common practice and have no source yet. A working electrician has not reviewed them yet.
 - Practice only. It does not replace training.
 
 ## Limits online
