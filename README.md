@@ -31,6 +31,25 @@ You need Node 22.9 or later and a Sarvam API key. There is nothing to install.
 
 The correct steps are fixed in `scenario.mjs`. The model only marks each one as said or not said, and must quote the learner's words. The code ignores a quote that is not in the answer.
 
+## Audio and video
+
+All media files sit in the main project folder.
+
+| File | What it is |
+|---|---|
+| `call-fan-ta.mp3`, `call-fan-en.mp3` | The customer with the fan problem |
+| `call-switch-ta.mp3`, `call-switch-en.mp3` | The customer with the sparking switch |
+| `test-answer-ta.wav`, `test-answer-en.wav` | AI-spoken sample answers to the fan call, for testing |
+| [`demo-checkpoint-2.webm`](demo-checkpoint-2.webm) | 15-second demo sent for Checkpoint 2 |
+
+Every voice in these files is AI-generated.
+
+## Branches
+
+- `main` is the live app. It changes only when a release is agreed.
+- `dev` collects finished features.
+- `feature/...` holds one feature each, and joins `dev` through a [pull request](https://github.com/iamrudhresh/first-call/pulls?q=is%3Apr).
+
 ## Status
 
 - Two calls: a ceiling fan that hums but does not spin, and a kitchen switch that sparks.
