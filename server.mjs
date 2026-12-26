@@ -171,6 +171,17 @@ async function route(req, url) {
     if (!transcript) throw new AppError(422, 'No speech was heard. Please try again, closer to the microphone.');
     return { transcript };
   }
+  if (at === 'POST /api/translate') {
+    const body = await readJson(req);
+    const lang = checkLang(body.lang);
+    const text = String(body.text ?? '').trim().slice(0, 1000); // Mayura's limit
+    if (!text) throw new AppError(400, 'Please give an answer first.');
+    spend(req, lang);
+    const to = Object.keys(languages).find((l) => l !== lang);
+    const data = await postJson('/translate', { input: text, source_language_code: lang, target_language_code: to, model: 'mayura:v1', mode: 'modern-colloquial' });
+    if (!data.translated_text) throw new AppError(502, 'Sarvam returned no translation.');
+    return { text: data.translated_text, lang: to };
+  }
   if (at === 'POST /api/check') {
     const body = await readJson(req);
     const lang = checkLang(body.lang);

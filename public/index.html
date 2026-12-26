@@ -285,6 +285,8 @@ textarea { display:block; width:100%; min-height:104px; margin:10px 0 14px; padd
     <p class="outcome" id="outcome"></p>
     <ol class="circuit" id="circuit"></ol>
     <p class="said"><b id="youLabel"></b> <span id="said"></span></p>
+    <button class="quiet" id="translate"></button>
+    <p class="said" id="other" hidden></p>
     <button class="primary" id="retry"></button>
   </section>
 
@@ -390,7 +392,7 @@ function choose(code) {
   document.documentElement.lang = code.slice(0, 2);
   document.title = lang.ui.title;
   for (const b of $('langs').children) b.setAttribute('aria-pressed', b.dataset.code === code);
-  const labels = { title: 'title', heading: 'heading', lead: 'lead', answer: 'answer', again: 'again', speakLabel: 'speak', typeLabel: 'type', check: 'check', retry: 'retry' };
+  const labels = { title: 'title', heading: 'heading', lead: 'lead', answer: 'answer', again: 'again', speakLabel: 'speak', typeLabel: 'type', check: 'check', retry: 'retry', translate: 'translate' };
   for (const [id, key] of Object.entries(labels)) $(id).textContent = lang.ui[key];
   for (const n of document.querySelectorAll('.note')) n.textContent = lang.ui.note;
   $('youLabel').textContent = lang.ui.you + ':';
@@ -423,7 +425,7 @@ async function checkAnswer(transcript) {
   const said = r.steps.filter((s) => s.done).length, all = said === r.steps.length;
   $('score').textContent = lang.ui.score.replace('{n}', said);
   $('outcome').textContent = all ? job.on : job.off;
-  $('said').textContent = transcript;
+  $('said').textContent = transcript; $('translate').hidden = false; $('other').hidden = true;
   $('circuit').replaceChildren(...r.steps.map((s, i) => {
     const li = document.createElement('li');
     if (i === 0 || r.steps[i - 1].safety !== s.safety) {
@@ -443,6 +445,10 @@ async function checkAnswer(transcript) {
   if (innerWidth <= 860 && !all) $('result').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
   if (r.audio) await play(r.audio).catch(() => {});
 }
+$('translate').onclick = () => run(lang.ui.translating, async () => {
+  const r = await post('/api/translate', { lang: lang.code, text: $('said').textContent });
+  $('other').textContent = r.text; $('other').lang = r.lang; $('other').hidden = false; $('translate').hidden = true;
+});
 $('check').onclick = () => run(lang.ui.checking, async () => {
   const text = $('text').value.trim();
   if (!text) throw new Error(lang.ui.empty);

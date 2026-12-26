@@ -19,6 +19,7 @@ const fake = http.createServer(async (req, res) => {
   if (failWith) return res.writeHead(failWith).end('{}');
   const out = req.url === '/text-to-speech' ? { audios: ['UklGRg=='] }
     : req.url === '/speech-to-text' ? { transcript: 'MCB off' }
+    : req.url === '/translate' ? { translated_text: 'translated' }
     : { choices: [{ message: { content: garbled-- > 0 ? '{"mcb_off":' : JSON.stringify(reply) } }] };
   res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(out));
 });
@@ -121,6 +122,15 @@ test('the second call is checked against its own steps', async () => {
   assert.match(r.feedback, /nobody turns the MCB back on/);
   assert.match(seen.filter((s) => s.url === '/v1/chat/completions').at(-1).body, /wall switch that sparks/);
   assert.equal((await post('/api/check', { lang: 'en-IN', call: 'nope', transcript: 'x' })).status, 400);
+});
+
+test('an answer is translated into the other language', async () => {
+  for (const [lang, to] of [['ta-IN', 'en-IN'], ['en-IN', 'ta-IN']]) {
+    assert.deepEqual(await (await post('/api/translate', { lang, text: 'MCB off' })).json(), { text: 'translated', lang: to });
+    const sent = JSON.parse(seen.at(-1).body);
+    assert.deepEqual([sent.source_language_code, sent.target_language_code, sent.input], [lang, to, 'MCB off']);
+  }
+  assert.equal((await post('/api/translate', { lang: 'ta-IN', text: ' ' })).status, 400);
 });
 
 test('bad input and Sarvam errors give clear messages', async () => {
