@@ -28,6 +28,7 @@ You need Node 22.9 or later and a Sarvam API key. There is nothing to install.
 | Bulbul (text to speech) | Speaks the feedback after each answer |
 | Saaras (speech to text) | Turns the learner's spoken answer into text |
 | Sarvam 105B | Checks which steps the learner mentioned |
+| Mayura (translation) | Shows the learner how to say their answer in the other language |
 
 The correct steps are fixed in `scenario.mjs`. The model only marks each one as said or not said, and must quote the learner's words. The code ignores a quote that is not in the answer.
 
