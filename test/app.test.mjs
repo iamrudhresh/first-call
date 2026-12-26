@@ -84,7 +84,7 @@ test('online, one visitor is stopped after 30 uses and everyone after 400 a day'
   reply = answer({ mcb_off: 'MCB off' });
   const use = (ip) => fetch(app + '/api/check', { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': ip }, body: JSON.stringify({ lang: 'en-IN', transcript: 'MCB off' }) });
   const count = async (ip, n) => { let ok = 0; for (let i = 0; i < n; i++) ok += (await use(ip)).status === 200; return ok; };
-  process.env.RAILWAY_ENVIRONMENT_ID = 'test';
+  process.env.VERCEL = 'test';
   try {
     assert.equal(await count('1.1.1.1', 31), 30);
     assert.match((await (await use('1.1.1.1')).json()).error, /hour/);
@@ -92,7 +92,7 @@ test('online, one visitor is stopped after 30 uses and everyone after 400 a day'
     for (let v = 0; v < 13; v++) others += await count('2.2.2.' + v, 30);
     assert.equal(others, 370);
     assert.match((await (await use('3.3.3.3')).json()).error, /tomorrow/);
-  } finally { delete process.env.RAILWAY_ENVIRONMENT_ID; }
+  } finally { delete process.env.VERCEL; }
   assert.equal((await use('1.1.1.1')).status, 200);
 });
 

@@ -13,8 +13,9 @@ class AppError extends Error {
 }
 
 // Online, anyone can use the app, so cap how much of the Sarvam credit is spent.
-// On your own computer there is no limit. Counts are in memory and restart with the app.
-const online = () => Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
+// On your own computer there is no limit. Counts are in memory, so each running copy
+// of the app keeps its own. A Vercel Firewall rule on /api backs this up per visitor.
+const online = () => Boolean(process.env.VERCEL);
 const HOUR = 3600_000, PER_VISITOR = 30, PER_DAY = 400;
 const visitors = new Map();
 let day = { since: 0, used: 0 };
@@ -23,7 +24,7 @@ function spend(req, lang) {
   const now = Date.now();
   if (now - day.since >= 24 * HOUR) day = { since: now, used: 0 };
   for (const [ip, v] of visitors) if (now - v.since >= HOUR) visitors.delete(ip);
-  const ip = req.headers['x-real-ip'] || req.socket.remoteAddress; // set by Railway
+  const ip = req.headers['x-real-ip'] || req.socket.remoteAddress; // Vercel overwrites this header, so it cannot be faked
   const mine = visitors.get(ip) ?? { since: now, used: 0 };
   if (mine.used >= PER_VISITOR) throw new AppError(429, languages[lang].limitVisitor);
   if (day.used >= PER_DAY) throw new AppError(429, languages[lang].limitDay);
@@ -193,7 +194,7 @@ export const server = http.createServer(async (req, res) => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT) || 4300;
-  server.listen(port, online() ? '0.0.0.0' : '127.0.0.1', () => {
+  server.listen(port, '127.0.0.1', () => {
     console.log(`First Call is running: http://localhost:${port}`);
     if (!process.env.SARVAM_API_KEY?.trim()) console.log('No SARVAM_API_KEY yet. Add it to .env and restart.');
   });
