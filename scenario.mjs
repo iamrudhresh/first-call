@@ -2,7 +2,7 @@
 // of these steps the learner mentioned. It never writes repair advice.
 export const languages = {
   'ta-IN': {
-    name: 'தமிழ்', model: 'bulbul:v3', speaker: 'ishita',
+    name: 'தமிழ்', model: 'bulbul:v3', speaker: 'ishita', clip: 'call-fan-ta.mp3',
     call: 'வணக்கம், எங்க வீட்டு ஃபேன் ஓடவே மாட்டேங்குது. சுவிட்ச் போட்டா உம்முனு சத்தம் மட்டும் வருது, ஆனா ஃபேன் சுத்த மாட்டேங்குது. இதை எப்படி சரி பண்ணுவீங்க?',
     missed: 'நீங்கள் இதைச் சொல்லவில்லை.', perfect: 'மிகவும் நன்று! எல்லாப் படிகளையும் சொன்னீர்கள்.',
     limitVisitor: 'நீங்கள் நிறைய முறை பயிற்சி செய்துவிட்டீர்கள். ஒரு மணி நேரம் கழித்து மீண்டும் வாருங்கள்.', limitDay: 'இன்றைய பயிற்சி அளவு முடிந்துவிட்டது. நாளை மீண்டும் வாருங்கள்.',
@@ -19,8 +19,8 @@ export const languages = {
     },
   },
   'en-IN': {
-    name: 'English', model: 'bulbul:v4-flash', speaker: 'simran_en_customer',
-    call: 'Hello, the fan in our room is not working. When I switch it on, it only makes a humming sound, but it does not spin. How will you fix it?',
+    name: 'English', model: 'bulbul:v4-flash', speaker: 'simran_en_customer', clip: 'call-fan-en.mp3',
+    call: 'Hello, our fan just won\'t turn. When I switch it on, it only hums, but it doesn\'t spin. How will you fix it?',
     missed: 'You missed this.', perfect: 'Very good! You covered every step.',
     limitVisitor: 'You have practised a lot. Come back in an hour.', limitDay: 'Today\'s practice limit is used up. Come back tomorrow.',
     ui: {
