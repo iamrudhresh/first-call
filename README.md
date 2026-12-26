@@ -4,6 +4,8 @@ Voice practice for new electricians. A customer calls with a problem, you say ho
 
 Built for the Learn a New Skill track of the Sarvam Year-End Hackathon.
 
+**Try it: https://first-call-puce.vercel.app**
+
 ## Why
 
 About 43 people a day died of electrocution in India in 2024 (15,861 in the year, [NCRB](https://www.ncrb.mha.gov.in/uploads/files/Table17allindia1.pdf)). That count covers everyone, not only electricians. In a survey of 789 Tamil Nadu homes, local electricians who may not be licensed did 51% of repairs ([CAG, 2026](https://www.cag.org.in/sites/default/files/database/1.%20Electrical%20Safety%20Report.pdf)). In Karnataka, 18% of male and 16% of female ITI graduates had on-the-job training during their course ([tracer study](https://dgt.gov.in/sites/default/files/2024-05/Tracer%20Study%20of%20ITI%20Graduates%20in%20the%20state%20of%20Karnataka.pdf)).
@@ -34,6 +36,10 @@ The correct steps are fixed in `scenario.mjs`. The model only marks each one as 
 - Tamil and English.
 - The steps are based on public repair guides ([PCBSync](https://pcbsync.com/ceiling-fan-capacitor/), [Grab the Hammer](https://grabthehammer.com/ceiling-fan-not-working/)). A working electrician has not reviewed them yet.
 - Practice only. It does not replace training.
+
+## Limits online
+
+The live site allows about 30 uses an hour per visitor, so nobody can spend all the Sarvam credit. A spoken answer counts as two. There is no limit on your own computer.
 
 ## Tests
 
