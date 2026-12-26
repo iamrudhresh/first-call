@@ -12,6 +12,24 @@ class AppError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+// Online, anyone can use the app, so cap how much of the Sarvam credit is spent.
+// On your own computer there is no limit. Counts are in memory and restart with the app.
+const online = () => Boolean(process.env.RAILWAY_ENVIRONMENT_ID);
+const HOUR = 3600_000, PER_VISITOR = 30, PER_DAY = 400;
+const visitors = new Map();
+let day = { since: 0, used: 0 };
+function spend(req, lang) {
+  if (!online()) return;
+  const now = Date.now();
+  if (now - day.since >= 24 * HOUR) day = { since: now, used: 0 };
+  for (const [ip, v] of visitors) if (now - v.since >= HOUR) visitors.delete(ip);
+  const ip = req.headers['x-real-ip'] || req.socket.remoteAddress; // set by Railway
+  const mine = visitors.get(ip) ?? { since: now, used: 0 };
+  if (mine.used >= PER_VISITOR) throw new AppError(429, languages[lang].limitVisitor);
+  if (day.used >= PER_DAY) throw new AppError(429, languages[lang].limitDay);
+  mine.used++; day.used++; visitors.set(ip, mine);
+}
+
 async function sarvam(path, init) {
   const key = process.env.SARVAM_API_KEY?.trim();
   if (!key) throw new AppError(503, 'No Sarvam API key found. Add SARVAM_API_KEY to the .env file and restart.');
@@ -135,7 +153,9 @@ async function route(req, url) {
     const type = (req.headers['content-type'] || '').split(';')[0];
     if (!type.startsWith('audio/')) throw new AppError(415, 'Expected audio.');
     const lang = checkLang(url.searchParams.get('lang'));
-    const transcript = await transcribe(await readBody(req), type, lang);
+    const clip = await readBody(req);
+    spend(req, lang);
+    const transcript = await transcribe(clip, type, lang);
     if (!transcript) throw new AppError(422, 'No speech was heard. Please try again, closer to the microphone.');
     return { transcript };
   }
@@ -144,6 +164,7 @@ async function route(req, url) {
     const lang = checkLang(body.lang);
     const transcript = String(body.transcript ?? '').trim().slice(0, 3000);
     if (!transcript) throw new AppError(400, 'Please give an answer first.');
+    spend(req, lang);
     const result = await grade(transcript);
     const firstMissed = result.find((s) => !s.done);
     const feedback = firstMissed ? `${languages[lang].missed} ${firstMissed.text[lang]}` : languages[lang].perfect;
@@ -172,7 +193,7 @@ export const server = http.createServer(async (req, res) => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT) || 4300;
-  server.listen(port, '127.0.0.1', () => {
+  server.listen(port, online() ? '0.0.0.0' : '127.0.0.1', () => {
     console.log(`First Call is running: http://localhost:${port}`);
     if (!process.env.SARVAM_API_KEY?.trim()) console.log('No SARVAM_API_KEY yet. Add it to .env and restart.');
   });

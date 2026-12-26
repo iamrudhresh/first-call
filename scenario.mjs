@@ -5,6 +5,7 @@ export const languages = {
     name: 'தமிழ்', model: 'bulbul:v3', speaker: 'ishita',
     call: 'வணக்கம், எங்க வீட்டு ஃபேன் ஓடவே மாட்டேங்குது. சுவிட்ச் போட்டா உம்முனு சத்தம் மட்டும் வருது, ஆனா ஃபேன் சுத்த மாட்டேங்குது. இதை எப்படி சரி பண்ணுவீங்க?',
     missed: 'நீங்கள் இதைச் சொல்லவில்லை.', perfect: 'மிகவும் நன்று! எல்லாப் படிகளையும் சொன்னீர்கள்.',
+    limitVisitor: 'நீங்கள் நிறைய முறை பயிற்சி செய்துவிட்டீர்கள். ஒரு மணி நேரம் கழித்து மீண்டும் வாருங்கள்.', limitDay: 'இன்றைய பயிற்சி அளவு முடிந்துவிட்டது. நாளை மீண்டும் வாருங்கள்.',
     ui: {
       title: 'முதல் அழைப்பு', heading: 'வாடிக்கையாளர் அழைக்கிறார்', lead: 'பிரச்சினையைக் கேளுங்கள். எப்படிச் சரிசெய்வீர்கள் என்று சொல்லுங்கள்.',
       answer: 'அழைப்பை எடுங்கள்', again: 'மீண்டும் கேளுங்கள்', speak: 'பேசிப் பதில் சொல்லுங்கள்', stop: 'முடித்ததும் அழுத்துங்கள்',
@@ -20,6 +21,7 @@ export const languages = {
     name: 'English', model: 'bulbul:v4-flash', speaker: 'simran_en_customer',
     call: 'Hello, the fan in our room is not working. When I switch it on, it only makes a humming sound, but it does not spin. How will you fix it?',
     missed: 'You missed this.', perfect: 'Very good! You covered every step.',
+    limitVisitor: 'You have practised a lot. Come back in an hour.', limitDay: 'Today\'s practice limit is used up. Come back tomorrow.',
     ui: {
       title: 'First Call', heading: 'A customer is calling', lead: 'Listen to the problem, then say how you would fix it.',
       answer: 'Answer the call', again: 'Hear it again', speak: 'Speak your answer', stop: 'Tap when you finish',
